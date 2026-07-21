@@ -193,7 +193,12 @@ class SettingsManager(private val context: Context) {
     val huggingfaceApiKey: Flow<String> = context.dataStore.data.map { it[HUGGINGFACE_API_KEY] ?: "" }
     val huggingfaceModel: Flow<String> = context.dataStore.data.map { it[HUGGINGFACE_MODEL] ?: "Qwen/Qwen2.5-72B-Instruct" }
     
-    val backgroundKeywordsPrompt: Flow<String> = context.dataStore.data.map { it[BACKGROUND_KEYWORDS_PROMPT] ?: "Generate 10 English keywords or short phrases optimized for Pexels/Pixabay to find aesthetic cinematic, nature, atmospheric, and Islamic-themed background videos (e.g. 'islamic aesthetics kaaba mecca', 'dark cinematic aesthetic landscape', 'stormy rain window', 'stars night sky'). Return ONLY a comma-separated list of strings." }
+    val backgroundKeywordsPrompt: Flow<String> = context.dataStore.data.map { it[BACKGROUND_KEYWORDS_PROMPT] ?: """
+        Generate 10 English keywords or short phrases optimized for Pexels/Pixabay to find aesthetic cinematic, nature, atmospheric, and Islamic-themed background videos.
+        Please format your output strictly as a comma-separated list of keywords, like this example:
+        [islamic aesthetics kaaba mecca], [dark cinematic aesthetic landscape], [stormy rain window], [stars night sky]
+        Return ONLY the comma-separated list without any extra explanations.
+    """.trimIndent() }
     
     val geminiPrompt: Flow<String> = context.dataStore.data.map { it[GEMINI_PROMPT] ?: """
         أنت خبير في تحليل البيانات. لديك معلومات ونص مستخرج من مقطع فيديو ديني.

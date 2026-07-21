@@ -3052,7 +3052,7 @@ class VideoGenerator {
                 put("max_tokens", 1000)
             }
             val requestBody = jsonRequest.toString().toRequestBody("application/json".toMediaTypeOrNull())
-            val url = "https://api-inference.huggingface.co/models/${model.trim()}/v1/chat/completions"
+            val url = "https://router.huggingface.co/hf-inference/models/${model.trim()}/v1/chat/completions"
             request = Request.Builder()
                 .url(url)
                 .header("Authorization", "Bearer ${apiKey.trim()}")

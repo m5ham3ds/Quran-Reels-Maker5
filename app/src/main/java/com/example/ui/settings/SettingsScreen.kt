@@ -73,7 +73,7 @@ fun SettingsScreen(
     val videoQuality by settingsManager.videoQuality.collectAsState(initial = "Ultra")
     val videoFps by settingsManager.videoFps.collectAsState(initial = 30)
     val backgroundKeywords by settingsManager.backgroundKeywords.collectAsState(initial = emptySet())
-    val backgroundKeywordsPrompt by settingsManager.backgroundKeywordsPrompt.collectAsState(initial = "Generate 10 English keywords or short phrases optimized for Pexels/Pixabay to find aesthetic cinematic, nature, atmospheric, and Islamic-themed background videos (e.g. 'islamic aesthetics kaaba mecca', 'dark cinematic aesthetic landscape', 'stormy rain window', 'stars night sky'). Return ONLY a comma-separated list of strings.")
+    val backgroundKeywordsPrompt by settingsManager.backgroundKeywordsPrompt.collectAsState(initial = "")
 
     var showBackgroundPromptDialog by remember { mutableStateOf(false) }
     var editBackgroundPrompt by remember { mutableStateOf("") }
@@ -603,7 +603,7 @@ fun SettingsScreen(
                                         val request: Request
                                         if (aiPlatform == "HuggingFace") {
                                             val modelToUse = huggingfaceModel.trim().ifBlank { "Qwen/Qwen2.5-72B-Instruct" }
-                                            val url = "https://api-inference.huggingface.co/models/$modelToUse/v1/chat/completions"
+                                            val url = "https://router.huggingface.co/hf-inference/models/$modelToUse/v1/chat/completions"
                                             val jsonReq = JSONObject().apply {
                                                 put("model", modelToUse)
                                                 put("messages", org.json.JSONArray().apply {
