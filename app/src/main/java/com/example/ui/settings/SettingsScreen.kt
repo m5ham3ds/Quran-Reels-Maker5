@@ -603,7 +603,7 @@ fun SettingsScreen(
                                         val request: Request
                                         if (aiPlatform == "HuggingFace") {
                                             val modelToUse = huggingfaceModel.trim().ifBlank { "Qwen/Qwen2.5-7B-Instruct" }
-                                            val url = "https://router.huggingface.co/hf-inference/models/$modelToUse/v1/chat/completions"
+                                            val url = "https://router.huggingface.co/v1/chat/completions"
                                             val jsonReq = JSONObject().apply {
                                                 put("model", modelToUse)
                                                 put("messages", org.json.JSONArray().apply {

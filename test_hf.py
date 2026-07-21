@@ -12,9 +12,12 @@ def try_url(url):
         data = json.dumps({"messages": [{"role": "user", "content": "hello"}]}).encode("utf-8")
         with urllib.request.urlopen(req, data=data, context=ctx, timeout=5) as response:
             print("Status:", response.status)
+    except urllib.error.HTTPError as e:
+        print("Error:", e.code, e.read().decode())
     except Exception as e:
         print("Error:", e)
 
-try_url("https://api-inference.huggingface.co/models/Qwen/Qwen2.5-72B-Instruct/v1/chat/completions")
-try_url("https://huggingface.co/api/models/Qwen/Qwen2.5-72B-Instruct/v1/chat/completions")
-try_url("https://router.huggingface.co/hf-inference/models/Qwen/Qwen2.5-72B-Instruct/v1/chat/completions")
+try_url("https://api-inference.huggingface.co/models/Qwen/Qwen2.5-7B-Instruct/v1/chat/completions")
+try_url("https://router.huggingface.co/hf-inference/models/Qwen/Qwen2.5-7B-Instruct/v1/chat/completions")
+try_url("https://api-inference.huggingface.co/models/meta-llama/Llama-3.1-8B-Instruct/v1/chat/completions")
+try_url("https://router.huggingface.co/hf-inference/models/meta-llama/Llama-3.1-8B-Instruct/v1/chat/completions")
