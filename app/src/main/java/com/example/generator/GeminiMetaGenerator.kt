@@ -69,7 +69,7 @@ class GeminiMetaGenerator {
         val settingsManager = SettingsManager(context)
         val aiPlatform = settingsManager.aiPlatform.first()
         val apiKey = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceApiKey.first() else settingsManager.geminiApiKey.first()
-        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-72B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
+        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-7B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
         
         if (apiKey.isBlank()) {
             return@withContext ClipAnalysisResult(0f, "", "${if (aiPlatform == "HuggingFace") "HuggingFace" else "Gemini"} API key is missing")

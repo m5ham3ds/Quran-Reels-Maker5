@@ -66,7 +66,7 @@ fun SettingsScreen(
     val geminiModel by settingsManager.geminiModel.collectAsState(initial = "gemini-3.5-flash")
     val aiPlatform by settingsManager.aiPlatform.collectAsState(initial = "Gemini")
     val huggingfaceKey by settingsManager.huggingfaceApiKey.collectAsState(initial = "")
-    val huggingfaceModel by settingsManager.huggingfaceModel.collectAsState(initial = "Qwen/Qwen2.5-72B-Instruct")
+    val huggingfaceModel by settingsManager.huggingfaceModel.collectAsState(initial = "Qwen/Qwen2.5-7B-Instruct")
     val isDark by settingsManager.themeMode.collectAsState(initial = true)
     val showTrans by settingsManager.showTranslation.collectAsState(initial = true)
     val language by settingsManager.language.collectAsState(initial = "ar")
@@ -602,7 +602,7 @@ fun SettingsScreen(
                                             
                                         val request: Request
                                         if (aiPlatform == "HuggingFace") {
-                                            val modelToUse = huggingfaceModel.trim().ifBlank { "Qwen/Qwen2.5-72B-Instruct" }
+                                            val modelToUse = huggingfaceModel.trim().ifBlank { "Qwen/Qwen2.5-7B-Instruct" }
                                             val url = "https://router.huggingface.co/hf-inference/models/$modelToUse/v1/chat/completions"
                                             val jsonReq = JSONObject().apply {
                                                 put("model", modelToUse)
@@ -966,8 +966,11 @@ fun SettingsScreen(
                                 )
                                 val hfModels = listOf(
                                     "Qwen/Qwen2.5-72B-Instruct",
+                                    "Qwen/Qwen2.5-7B-Instruct",
                                     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
-                                    "google/gemma-2-27b-it"
+                                    "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+                                    "meta-llama/Llama-3.1-8B-Instruct",
+                                    "google/gemma-2-9b-it"
                                 )
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),

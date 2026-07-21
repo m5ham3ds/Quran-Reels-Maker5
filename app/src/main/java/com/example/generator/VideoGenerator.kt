@@ -3025,7 +3025,7 @@ class VideoGenerator {
         val settingsManager = SettingsManager(context)
         val aiPlatform = settingsManager.aiPlatform.first()
         var apiKey = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceApiKey.first() else settingsManager.geminiApiKey.first()
-        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-72B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
+        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-7B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
         if (apiKey.isBlank() && aiPlatform == "Gemini") {
             apiKey = com.example.BuildConfig.GEMINI_API_KEY
         }
