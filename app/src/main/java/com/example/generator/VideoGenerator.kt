@@ -3025,7 +3025,7 @@ class VideoGenerator {
         val settingsManager = SettingsManager(context)
         val aiPlatform = settingsManager.aiPlatform.first()
         var apiKey = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceApiKey.first() else settingsManager.geminiApiKey.first()
-        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-7B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
+        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-72B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
         if (apiKey.isBlank() && aiPlatform == "Gemini") {
             apiKey = com.example.BuildConfig.GEMINI_API_KEY
         }
@@ -3052,7 +3052,7 @@ class VideoGenerator {
                 put("max_tokens", 1000)
             }
             val requestBody = jsonRequest.toString().toRequestBody("application/json".toMediaTypeOrNull())
-            val url = "https://router.huggingface.co/v1/chat/completions"
+            val url = "https://api-inference.huggingface.co/models/${model.trim()}/v1/chat/completions"
             request = Request.Builder()
                 .url(url)
                 .header("Authorization", "Bearer ${apiKey.trim()}")

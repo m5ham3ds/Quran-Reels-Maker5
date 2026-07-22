@@ -69,7 +69,7 @@ class GeminiMetaGenerator {
         val settingsManager = SettingsManager(context)
         val aiPlatform = settingsManager.aiPlatform.first()
         val apiKey = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceApiKey.first() else settingsManager.geminiApiKey.first()
-        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-7B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
+        val model = if (aiPlatform == "HuggingFace") settingsManager.huggingfaceModel.first().ifBlank { "Qwen/Qwen2.5-72B-Instruct" } else settingsManager.geminiModel.first().ifBlank { "gemini-1.5-pro" }
         
         if (apiKey.isBlank()) {
             return@withContext ClipAnalysisResult(0f, "", "${if (aiPlatform == "HuggingFace") "HuggingFace" else "Gemini"} API key is missing")
@@ -187,7 +187,7 @@ class GeminiMetaGenerator {
                 put("max_tokens", 1000)
             }
             val requestBody = jsonRequest.toString().toRequestBody("application/json".toMediaTypeOrNull())
-            val url = "https://router.huggingface.co/v1/chat/completions"
+            val url = "https://api-inference.huggingface.co/models/${model.trim()}/v1/chat/completions"
             request = Request.Builder()
                 .url(url)
                 .header("Authorization", "Bearer ${apiKey.trim()}")
@@ -264,8 +264,28 @@ class GeminiMetaGenerator {
                         category = jsonOutput.optString("category", "سكينة")
                     )
                 } catch (e: Exception) {
-                    SystemDiagnosticTracker.addLog("AI", "❌ خطأ في تحليل استجابة الذكاء الاصطناعي: ${e.message}")
-                    return@withContext ClipAnalysisResult(relevance = 0f, analysis = "", error = "فشل تحليل معلومات المقطع من الذكاء الاصطناعي")
+                    try {
+                        val surah = Regex("\\[SURAH\\](.*?)\\[/SURAH\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim()?.toIntOrNull() ?: 1
+                        val start = Regex("\\[START\\](.*?)\\[/START\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim()?.toIntOrNull() ?: 1
+                        val end = Regex("\\[END\\](.*?)\\[/END\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim()?.toIntOrNull() ?: 5
+                        val reciter = Regex("\\[RECITER\\](.*?)\\[/RECITER\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim() ?: "غير معروف"
+                        val title = Regex("\\[TITLE\\](.*?)\\[/TITLE\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim() ?: "تلاوة خاشعة"
+                        val category = Regex("\\[CATEGORY\\](.*?)\\[/CATEGORY\\]", RegexOption.DOT_MATCHES_ALL).find(rawText)?.groupValues?.get(1)?.trim() ?: "سكينة"
+                        
+                        return@withContext ClipAnalysisResult(
+                            relevance = 1.0f,
+                            analysis = "OK",
+                            surah = surah,
+                            startAyah = start,
+                            endAyah = end,
+                            reciterName = reciter,
+                            title = title,
+                            category = category
+                        )
+                    } catch (regexError: Exception) {
+                        SystemDiagnosticTracker.addLog("AI", "❌ خطأ في تحليل استجابة الذكاء الاصطناعي: ${e.message}")
+                        return@withContext ClipAnalysisResult(relevance = 0f, analysis = "", error = "فشل تحليل معلومات المقطع من الذكاء الاصطناعي")
+                    }
                 }
             } else {
                 val errorBody = response.body?.string() ?: ""

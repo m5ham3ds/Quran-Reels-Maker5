@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Delete
@@ -66,18 +65,13 @@ fun SettingsScreen(
     val geminiModel by settingsManager.geminiModel.collectAsState(initial = "gemini-3.5-flash")
     val aiPlatform by settingsManager.aiPlatform.collectAsState(initial = "Gemini")
     val huggingfaceKey by settingsManager.huggingfaceApiKey.collectAsState(initial = "")
-    val huggingfaceModel by settingsManager.huggingfaceModel.collectAsState(initial = "Qwen/Qwen2.5-7B-Instruct")
+    val huggingfaceModel by settingsManager.huggingfaceModel.collectAsState(initial = "Qwen/Qwen2.5-72B-Instruct")
     val isDark by settingsManager.themeMode.collectAsState(initial = true)
     val showTrans by settingsManager.showTranslation.collectAsState(initial = true)
     val language by settingsManager.language.collectAsState(initial = "ar")
     val videoQuality by settingsManager.videoQuality.collectAsState(initial = "Ultra")
     val videoFps by settingsManager.videoFps.collectAsState(initial = 30)
     val backgroundKeywords by settingsManager.backgroundKeywords.collectAsState(initial = emptySet())
-    val backgroundKeywordsPrompt by settingsManager.backgroundKeywordsPrompt.collectAsState(initial = "")
-
-    var showBackgroundPromptDialog by remember { mutableStateOf(false) }
-    var editBackgroundPrompt by remember { mutableStateOf("") }
-
 
     val isArabic = language == "ar"
     
@@ -431,30 +425,14 @@ fun SettingsScreen(
             }
 
             // Section 1.5: Background Search Keywords
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = if (isArabic) "كلمات البحث للخلفيات" else "Background Search Keywords",
-                    color = LuxuryGold,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    letterSpacing = 0.5.sp
-                )
-                IconButton(onClick = {
-                    editBackgroundPrompt = backgroundKeywordsPrompt
-                    showBackgroundPromptDialog = true
-                }) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Prompt",
-                        tint = LuxuryGold,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            Text(
+                text = if (isArabic) "كلمات البحث للخلفيات" else "Background Search Keywords",
+                color = LuxuryGold,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                letterSpacing = 0.5.sp,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+            )
 
             Surface(
                 shape = RoundedCornerShape(24.dp),
@@ -572,18 +550,11 @@ fun SettingsScreen(
                             enabled = !isGenerating,
                             onClick = {
                                 if (isGenerating) return@Button
-                                
-                                val activeKey = if (aiPlatform == "HuggingFace") huggingfaceKey else {
-                                    if (geminiKey.isNotBlank()) geminiKey else com.example.BuildConfig.GEMINI_API_KEY
-                                }
-                                if (activeKey.isBlank() || activeKey == "MY_GEMINI_API_KEY") {
-                                    android.widget.Toast.makeText(context, if (isArabic) "يرجى إضافة مفتاح API لـ $aiPlatform" else "Please add $aiPlatform API Key", android.widget.Toast.LENGTH_LONG).show()
-                                    return@Button
-                                }
-                                
+                                val currentGeminiKey = if (geminiKey.isNotBlank()) geminiKey else com.example.BuildConfig.GEMINI_API_KEY
+                                if (currentGeminiKey.isBlank() || currentGeminiKey == "MY_GEMINI_API_KEY") return@Button
                                 isGenerating = true
                                 showInlineDiagnostics = true
-                                com.example.generator.SystemDiagnosticTracker.addLog("AUTOFILL", "بدء عملية الملئ التلقائي للكلمات المرجعية باستخدام $aiPlatform...")
+                                com.example.generator.SystemDiagnosticTracker.addLog("AUTOFILL", "بدء عملية الملئ التلقائي للكلمات المرجعية...")
                                 scope.launch(Dispatchers.IO) {
                                     try {
                                         val client = OkHttpClient.Builder()
@@ -595,55 +566,29 @@ fun SettingsScreen(
                                                 val original = chain.request()
                                                 val requestBuilder = original.newBuilder()
                                                     .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+                                                    .header("x-goog-api-key", currentGeminiKey.trim())
                                                     .method(original.method, original.body)
                                                 chain.proceed(requestBuilder.build())
                                             }
                                             .build()
-                                            
-                                        val request: Request
-                                        if (aiPlatform == "HuggingFace") {
-                                            val modelToUse = huggingfaceModel.trim().ifBlank { "Qwen/Qwen2.5-7B-Instruct" }
-                                            val url = "https://router.huggingface.co/v1/chat/completions"
-                                            val jsonReq = JSONObject().apply {
-                                                put("model", modelToUse)
-                                                put("messages", org.json.JSONArray().apply {
-                                                    put(JSONObject().apply {
-                                                        put("role", "system")
-                                                        put("content", "You must reply ONLY with the keywords requested, without any markdown formatting or explanations.")
-                                                    })
-                                                    put(JSONObject().apply {
-                                                        put("role", "user")
-                                                        put("content", backgroundKeywordsPrompt)
-                                                    })
-                                                })
-                                                put("temperature", 0.7)
-                                            }
-                                            request = Request.Builder()
-                                                .url(url)
-                                                .header("Authorization", "Bearer ${activeKey.trim()}")
-                                                .post(jsonReq.toString().toRequestBody("application/json".toMediaTypeOrNull()))
-                                                .build()
-                                        } else {
-                                            val modelToUse = geminiModel.trim()
-                                            val url = "https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${activeKey.trim()}"
-                                            val jsonReq = JSONObject().apply {
-                                                put("contents", org.json.JSONArray().apply {
-                                                    put(JSONObject().apply {
-                                                        put("parts", org.json.JSONArray().apply {
-                                                            put(JSONObject().apply {
-                                                                put("text", backgroundKeywordsPrompt)
-                                                            })
+                                        val modelToUse = geminiModel.trim()
+                                        val url = "https://generativelanguage.googleapis.com/v1beta/models/${modelToUse}:generateContent?key=${currentGeminiKey.trim()}"
+                                        com.example.generator.SystemDiagnosticTracker.addLog("AUTOFILL", "الرابط المطلوب: $url")
+                                        val jsonReq = JSONObject().apply {
+                                            put("contents", org.json.JSONArray().apply {
+                                                put(JSONObject().apply {
+                                                    put("parts", org.json.JSONArray().apply {
+                                                        put(JSONObject().apply {
+                                                            put("text", "Generate 10 English keywords or short phrases optimized for Pexels/Pixabay to find aesthetic cinematic, nature, atmospheric, and Islamic-themed background videos (e.g. 'islamic aesthetics kaaba mecca', 'dark cinematic aesthetic landscape', 'stormy rain window', 'stars night sky'). Return ONLY a comma-separated list of strings.")
                                                         })
                                                     })
                                                 })
-                                            }
-                                            request = Request.Builder()
-                                                .url(url)
-                                                .header("x-goog-api-key", activeKey.trim())
-                                                .post(jsonReq.toString().toRequestBody("application/json".toMediaTypeOrNull()))
-                                                .build()
+                                            })
                                         }
-
+                                        val request = Request.Builder()
+                                            .url(url)
+                                            .post(jsonReq.toString().toRequestBody("application/json".toMediaTypeOrNull()))
+                                            .build()
                                         var attempt = 0
                                         var success = false
                                         while (attempt < 3 && !success) {
@@ -652,13 +597,7 @@ fun SettingsScreen(
                                             if (response.isSuccessful) {
                                                 val body = response.body?.string() ?: ""
                                                 val root = JSONObject(body)
-                                                
-                                                val textStr = if (aiPlatform == "HuggingFace") {
-                                                    root.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content", "") ?: ""
-                                                } else {
-                                                    root.optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text", "") ?: ""
-                                                }
-                                                
+                                                val textStr = root.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
                                                 val newSet = backgroundKeywords.toMutableSet()
                                                 textStr.split(",").forEach {
                                                     val trimmed = it.trim().removeSurrounding("\"").removeSurrounding("'").removeSurrounding("\n")
@@ -674,7 +613,7 @@ fun SettingsScreen(
                                                 attempt++
                                                 if (attempt >= 3) {
                                                     withContext(Dispatchers.Main) {
-                                                        android.widget.Toast.makeText(context, if (isArabic) "لقد استنفذت الحد المسموح (خطأ 429). أضف مفتاح API الخاص بك." else "Rate limit reached (429). Enter your own API Key.", android.widget.Toast.LENGTH_LONG).show()
+                                                        android.widget.Toast.makeText(context, if (isArabic) "لقد استنفذت الحد المسموح (خطأ 429). أضف مفتاح API الخاص بك." else "Rate limit reached (429). Enter your own Gemini API Key.", android.widget.Toast.LENGTH_LONG).show()
                                                     }
                                                 }
                                                 kotlinx.coroutines.delay(2000L * attempt)
@@ -966,11 +905,8 @@ fun SettingsScreen(
                                 )
                                 val hfModels = listOf(
                                     "Qwen/Qwen2.5-72B-Instruct",
-                                    "Qwen/Qwen2.5-7B-Instruct",
                                     "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
-                                    "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
-                                    "meta-llama/Llama-3.1-8B-Instruct",
-                                    "google/gemma-2-9b-it"
+                                    "google/gemma-2-27b-it"
                                 )
                                 FlowRow(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1074,54 +1010,5 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-
-    if (showBackgroundPromptDialog) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showBackgroundPromptDialog = false },
-            containerColor = Color(0xFF1E1E1E),
-            title = {
-                Text(
-                    text = if (isArabic) "تعديل برومبت الكلمات البحثية" else "Edit Background Keywords Prompt",
-                    color = LuxuryGold,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column {
-                    Text(
-                        text = if (isArabic) "أدخل النص الذي سيتم إرساله إلى الذكاء الاصطناعي (Gemini أو HuggingFace) لاستخراج الكلمات البحثية للخلفيات. اطلب منه دائماً إرجاع الكلمات مفصولة بفاصلة فقط (,)." else "Enter the text to send to AI (Gemini or HuggingFace) for generating background keywords. Always ask it to return ONLY a comma-separated list.",
-                        color = Color(0x99FFFFFF),
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(bottom = 12.dp)
-                    )
-                    OutlinedTextField(
-                        value = editBackgroundPrompt,
-                        onValueChange = { editBackgroundPrompt = it },
-                        modifier = Modifier.fillMaxWidth().height(250.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedBorderColor = LuxuryGold,
-                            unfocusedBorderColor = Color(0x33FFFFFF)
-                        )
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { settingsManager.saveBackgroundKeywordsPrompt(editBackgroundPrompt) }
-                    showBackgroundPromptDialog = false
-                }) {
-                    Text(if (isArabic) "حفظ" else "Save", color = LuxuryGold, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showBackgroundPromptDialog = false }) {
-                    Text(if (isArabic) "إلغاء" else "Cancel", color = Color(0x99FFFFFF))
-                }
-            }
-        )
     }
 }
